@@ -1,0 +1,19 @@
+{
+  "name": "SaltoPro — Salto Vertical & Potencia",
+  "short_name": "SaltoPro",
+  "description": "Periodización personalizada de salto vertical con análisis de video cuadro por cuadro e IA.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070b12",
+  "theme_color": "#070b12",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

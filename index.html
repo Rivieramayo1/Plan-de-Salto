@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070b12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SaltoPro" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>SaltoPro — Salto Vertical &amp; Potencia</title>
+  <style>
+    :root {
+      --bg: #070b12;
+      --surface: #0f1724;
+      --surface-2: #162033;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #a3e635;
+      --cyan: #22d3ee;
+      --danger: #fb7185;
+      --warn: #fbbf24;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    body { padding-bottom: 92px; padding-top: env(safe-area-inset-top); }
+    header {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 12px 16px;
+      background: rgba(7, 11, 18, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .status-pill.offline .status-dot { background: var(--warn); }
+
+    main { max-width: 560px; margin: 0 auto; padding: 14px 14px 24px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+    .card h3 { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--cyan); }
+    .sub { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; line-height: 1.45; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 11px; font-size: 14px; outline: none; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 12px 14px; border: none; border-radius: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #65a30d); color: #071005;
+    }
+    .btn.secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.cyan { background: linear-gradient(135deg, var(--cyan), #0891b2); color: #04131a; }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); color: var(--danger); border: 1px solid rgba(251, 113, 133, 0.35); }
+    .btn.sm { padding: 8px 10px; font-size: 12.5px; border-radius: 10px; }
+    .btn:active { transform: scale(0.985); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .kpi {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px; text-align: center;
+    }
+    .kpi .v { font-size: 18px; font-weight: 800; color: var(--accent); }
+    .kpi .l { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip {
+      padding: 6px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      cursor: pointer; user-select: none;
+    }
+    .chip.active { background: rgba(163, 230, 53, 0.16); border-color: var(--accent); color: var(--accent); }
+
+    .ex-item {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      padding: 11px; border-radius: 12px; background: var(--surface-2);
+      border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .ex-item.done { opacity: 0.58; border-color: rgba(163, 230, 53, 0.4); }
+    .ex-title { font-size: 13.5px; font-weight: 700; }
+    .ex-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .check-btn {
+      min-width: 34px; height: 34px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--accent);
+      font-weight: 900; font-size: 15px; cursor: pointer;
+    }
+    .ex-item.done .check-btn { background: var(--accent); color: #071005; border-color: var(--accent); }
+
+    .seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 12px;
+    }
+    .seg button {
+      border: none; border-radius: 9px; padding: 8px; font-size: 13px; font-weight: 700;
+      background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .seg button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+
+    video {
+      width: 100%; max-height: 300px; border-radius: 12px;
+      background: #000; border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .phase-bar {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px;
+    }
+    .phase-pill {
+      padding: 8px 6px; border-radius: 10px; background: var(--surface-2);
+      border: 1px solid var(--border); text-align: center; font-size: 11px;
+    }
+    .phase-pill strong { display: block; font-size: 12px; color: var(--text); margin-bottom: 2px; }
+    .phase-pill span { color: var(--muted); }
+
+    .ai-box {
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      border-radius: 12px; padding: 11px; font-size: 12.5px; line-height: 1.5;
+      white-space: pre-wrap; margin-top: 10px; color: #e2e8f0;
+    }
+
+    nav.bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(7, 11, 18, 0.94);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+    }
+    nav.bottom-nav button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 10.5px; font-weight: 700; display: flex; flex-direction: column;
+      align-items: center; gap: 3px; cursor: pointer; padding: 4px 2px;
+    }
+    nav.bottom-nav button .ico { font-size: 18px; }
+    nav.bottom-nav button.active { color: var(--accent); }
+
+    .timer-fab {
+      position: fixed; right: 14px; bottom: calc(78px + env(safe-area-inset-bottom));
+      z-index: 35; display: none; align-items: center; gap: 8px;
+      background: #102016; border: 1px solid var(--accent); color: var(--accent);
+      padding: 9px 13px; border-radius: 999px; font-weight: 800; font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .timer-fab.show { display: inline-flex; }
+    .toast {
+      position: fixed; left: 50%; top: 68px; transform: translateX(-50%);
+      z-index: 60; background: #1e293b; color: #f8fafc; border: 1px solid var(--border);
+      padding: 9px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      display: none; box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icon.svg" alt="SaltoPro" />
+      <span>SaltoPro</span>
+    </div>
+    <div id="netStatus" class="status-pill">
+      <span class="status-dot"></span>
+      <span id="netText">Online · IA</span>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+  <div id="timerFab" class="timer-fab" onclick="stopTimer()">
+    <span>⏱</span><span id="timerTxt">01:30</span><span>✕</span>
+  </div>
+
+  <main>
+    <!-- HOY -->
+    <section id="tab-hoy" class="tab-panel active">
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi"><div class="v" id="kpiJump">--</div><div class="l">Salto actual</div></div>
+          <div class="kpi"><div class="v" id="kpiReach">--</div><div class="l">Alcance máx.</div></div>
+          <div class="kpi"><div class="v" id="kpiWeeks">--</div><div class="l">Duración plan</div></div>
+        </div>
+        <h2 id="todayTitle">Tu sesión de hoy</h2>
+        <p class="sub" id="todaySubtitle">Configura tu perfil o carga el ejemplo para generar tu plan por etapas.</p>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <button class="btn secondary sm" onclick="loadDemoProfile()">⚡ Perfil de ejemplo</button>
+          <button class="btn cyan sm" onclick="askAiSessionAdvice()">✨ Consejo IA</button>
+        </div>
+        <div id="todayExercises"></div>
+        <div id="todayAiBox" class="ai-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- PLAN -->
+    <section id="tab-plan" class="tab-panel">
+      <div class="card">
+        <h2>Macrociclo por etapas</h2>
+        <p class="sub" id="planSummary">Primero base/fuerza, luego fuerza-potencia, pliometría reactiva y descargas cada 4ta semana.</p>
+        <div class="phase-bar" id="phaseBar"></div>
+        <div style="margin-top:10px;">
+          <button class="btn cyan" onclick="generateAiPlan()">✨ Generar / Ajustar plan con IA (Gemini)</button>
+        </div>
+        <div id="planAiBox" class="ai-box" style="display:none;"></div>
+      </div>
+      <div id="planDetails"></div>
+    </section>
+
+    <!-- VIDEOS -->
+    <section id="tab-videos" class="tab-panel">
+      <div class="card">
+        <div class="seg">
+          <button id="segJump" class="active" onclick="switchVideoMode('jump')">Salto Vertical</button>
+          <button id="segPower" onclick="switchVideoMode('power')">Potencia</button>
+        </div>
+
+        <!-- MODO SALTO -->
+        <div id="videoJumpPane">
+          <h2>Calcular salto por video</h2>
+          <p class="sub">Sube un video lateral (ideal 60/120 fps), marca el último cuadro en el suelo (despegue) y el primero al caer (aterrizaje).</p>
+          <input type="file" accept="video/*" onchange="loadVideoFile(event, 'jumpVid')" />
+          <video id="jumpVid" controls playsinline></video>
+          <div class="row-3">
+            <button class="btn secondary sm" onclick="stepVideo('jumpVid', -1/60)">-1f</button>
+            <select onchange="setSpeed('jumpVid', this.value)">
+              <option value="0.25">0.25x</option>
+              <option value="0.1">0.1x</option>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+            </select>
+            <button class="btn secondary sm" onclick="stepVideo('jumpVid', 1/60)">+1f</button>
+          </div>
+          <div class="row">
+            <button class="btn secondary sm" onclick="markTime('takeoff')">Marcar despegue: <span id="tTakeoff">--</span></button>
+            <button class="btn secondary sm" onclick="markTime('landing')">Marcar aterrizaje: <span id="tLanding">--</span></button>
+          </div>
+          <button class="btn" onclick="calcAndSaveJump()">Calcular y guardar en Progreso</button>
+          <div id="jumpResult" class="ai-box" style="display:none;"></div>
+        </div>
+
+        <!-- MODO POTENCIA -->
+        <div id="videoPowerPane" style="display:none;">
+          <h2>Potencia y velocidad (sentadilla / empuje)</h2>
+          <p class="sub">Marca el inicio y fin de la fase concéntrica (subida) y el desplazamiento estimado de la barra/cuerpo.</p>
+          <input type="file" accept="video/*" onchange="loadVideoFile(event, 'powerVid')" />
+          <video id="powerVid" controls playsinline></video>
+          <div class="row-3">
+            <button class="btn secondary sm" onclick="stepVideo('powerVid', -1/60)">-1f</button>
+            <select onchange="setSpeed('powerVid', this.value)">
+              <option value="0.25">0.25x</option>
+              <option value="0.1">0.1x</option>
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+            </select>
+            <button class="btn secondary sm" onclick="stepVideo('powerVid', 1/60)">+1f</button>
+          </div>
+          <div class="row">
+            <div><label>Carga / peso (kg)</label><input id="pwrLoad" type="number" value="63" /></div>
+            <div><label>Recorrido subida (m)</label><input id="pwrDist" type="number" step="0.05" value="0.55" /></div>
+          </div>
+          <div class="row">
+            <button class="btn secondary sm" onclick="markTime('pStart')">Inicio subida: <span id="tPStart">--</span></button>
+            <button class="btn secondary sm" onclick="markTime('pEnd')">Fin subida: <span id="tPEnd">--</span></button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" onclick="calcAndSavePower()">Calcular y guardar</button>
+            <button class="btn cyan sm" onclick="analyzePowerWithAi()">✨ Analizar IA</button>
+          </div>
+          <div id="powerResult" class="ai-box" style="display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRESO -->
+    <section id="tab-progreso" class="tab-panel">
+      <div class="card">
+        <h2>Evolución de salto vertical</h2>
+        <p class="sub">Tus registros guardados desde el módulo de video o manual.</p>
+        <svg id="progressChart" viewBox="0 0 340 130" style="width:100%; height:130px; background:var(--surface-2); border-radius:12px; border:1px solid var(--border);"></svg>
+        <div class="row" style="margin-top:10px;">
+          <input id="manualJumpCm" type="number" step="0.5" placeholder="Salto en cm (ej. 68)" />
+          <button class="btn sm" onclick="addManualJump()">+ Agregar salto</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Historial reciente</h3>
+        <div id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- PERFIL -->
+    <section id="tab-perfil" class="tab-panel">
+      <div class="card">
+        <h2>Tu perfil físico</h2>
+        <div class="row">
+          <div><label>Edad</label><input id="pAge" type="number" value="17" /></div>
+          <div><label>Peso (kg)</label><input id="pWeight" type="number" value="63" /></div>
+        </div>
+        <div class="row">
+          <div><label>Altura (cm)</label><input id="pHeight" type="number" value="177" /></div>
+          <div><label>Alcance parado (cm)</label><input id="pStandReach" type="number" value="224" /></div>
+        </div>
+        <div class="row">
+          <div><label>Alcance máx. actual (cm)</label><input id="pMaxReach" type="number" value="315" /></div>
+          <div><label>Deporte</label>
+            <select id="pSport">
+              <option value="Voleibol (Esquina)">Voleibol</option>
+              <option value="Básquetbol">Básquetbol</option>
+              <option value="Atletismo / General">Atletismo / General</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Tipo de salto</label>
+            <select id="pJumpType">
+              <option value="Carrera 2 pies">Carrera 2 pies</option>
+              <option value="Carrera 1 pie">Carrera 1 pie</option>
+              <option value="Vertical parado">Vertical parado</option>
+            </select>
+          </div>
+          <div><label>Nivel</label>
+            <select id="pLevel">
+              <option value="Principiante">Principiante</option>
+              <option value="Intermedio" selected>Intermedio</option>
+              <option value="Avanzado">Avanzado</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div><label>Equipo disponible</label>
+            <select id="pEquip">
+              <option value="Gimnasio completo">Gimnasio completo</option>
+              <option value="Básico en casa">Mancuernas / ligas / cajón</option>
+              <option value="Peso corporal y cancha">Solo peso corporal / cancha</option>
+            </select>
+          </div>
+          <div><label>Duración (mín. 3 meses)</label>
+            <select id="pMonths">
+              <option value="3">3 meses (rápido)</option>
+              <option value="6" selected>6 meses (óptimo)</option>
+              <option value="9">9 meses</option>
+              <option value="12">12 meses (completo)</option>
+            </select>
+          </div>
+        </div>
+        <label>Molestias / lesiones (ajusta ejercicios de impacto)</label>
+        <div class="chip-row" id="injuryChips">
+          <div class="chip" data-val="Rodilla" onclick="toggleChip(this)">Rodilla / tendón</div>
+          <div class="chip" data-val="Tobillo" onclick="toggleChip(this)">Tobillo</div>
+          <div class="chip" data-val="Espalda baja" onclick="toggleChip(this)">Espalda baja</div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="btn secondary sm" onclick="suggestOptimalDuration()">✨ Calcular óptima</button>
+          <button class="btn sm" onclick="saveProfile()">Guardar y armar plan</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Conexión IA (Gemini API Key opcional)</h3>
+        <p class="sub">Se guarda solo en tu iPhone (<code>localStorage</code>) para personalizar tu plan y analizar tus videos online.</p>
+        <input id="apiKeyInput" type="password" placeholder="AIza... (opcional)" onchange="saveApiKey()" />
+      </div>
+
+      <div class="card">
+        <h3>Respaldo de datos (JSON)</h3>
+        <div class="row">
+          <button class="btn secondary sm" onclick="exportJson()">⬇ Exportar JSON</button>
+          <button class="btn secondary sm" onclick="document.getElementById('importFile').click()">⬆ Importar JSON</button>
+        </div>
+        <input id="importFile" type="file" accept=".json" style="display:none;" onchange="importJson(event)" />
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="active" data-tab="hoy" onclick="goTab('hoy', this)"><span class="ico">🔥</span><span>Hoy</span></button>
+    <button data-tab="plan" onclick="goTab('plan', this)"><span class="ico">📅</span><span>Plan</span></button>
+    <button data-tab="videos" onclick="goTab('videos', this)"><span class="ico">🎥</span><span>Videos</span></button>
+    <button data-tab="progreso" onclick="goTab('progreso', this)"><span class="ico">📈</span><span>Progreso</span></button>
+    <button data-tab="perfil" onclick="goTab('perfil', this)"><span class="ico">👤</span><span>Perfil</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'saltopro_state_v1';
+    let state = {
+      profile: {
+        age: 17, weight: 63, height: 177, standReach: 224, maxReach: 315,
+        sport: 'Voleibol (Esquina)', jumpType: 'Carrera 2 pies',
+        level: 'Intermedio', equip: 'Gimnasio completo', months: 6, injuries: []
+      },
+      apiKey: '',
+      doneToday: {},
+      jumps: [],
+      powers: [],
+      aiPlan: ''
+    };
+    let marks = { takeoff: null, landing: null, pStart: null, pEnd: null };
+    let timerIv = null, timerSec = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) state = Object.assign(state, JSON.parse(raw));
+      } catch (e) {}
+    }
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function updateOnlineStatus() {
+      const pill = document.getElementById('netStatus');
+      const txt = document.getElementById('netText');
+      if (navigator.onLine) {
+        pill.classList.remove('offline');
+        txt.textContent = 'Online · IA';
+      } else {
+        pill.classList.add('offline');
+        txt.textContent = 'Offline';
+      }
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    function goTab(id, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      document.querySelectorAll('nav.bottom-nav button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (id === 'progreso') renderProgress();
+    }
+
+    function switchVideoMode(mode) {
+      document.getElementById('segJump').classList.toggle('active', mode === 'jump');
+      document.getElementById('segPower').classList.toggle('active', mode === 'power');
+      document.getElementById('videoJumpPane').style.display = mode === 'jump' ? 'block' : 'none';
+      document.getElementById('videoPowerPane').style.display = mode === 'power' ? 'block' : 'none';
+    }
+
+    function toggleChip(el) {
+      el.classList.toggle('active');
+    }
+
+    function fillProfileForm() {
+      const p = state.profile;
+      document.getElementById('pAge').value = p.age;
+      document.getElementById('pWeight').value = p.weight;
+      document.getElementById('pHeight').value = p.height;
+      document.getElementById('pStandReach').value = p.standReach;
+      document.getElementById('pMaxReach').value = p.maxReach;
+      document.getElementById('pSport').value = p.sport;
+      document.getElementById('pJumpType').value = p.jumpType;
+      document.getElementById('pLevel').value = p.level;
+      document.getElementById('pEquip').value = p.equip;
+      document.getElementById('pMonths').value = String(p.months);
+      document.getElementById('apiKeyInput').value = state.apiKey || '';
+      document.querySelectorAll('#injuryChips .chip').forEach(c => {
+        c.classList.toggle('active', (p.injuries || []).includes(c.dataset.val));
+      });
+    }
+
+    function saveApiKey() {
+      state.apiKey = document.getElementById('apiKeyInput').value.trim();
+      persist();
+      toast('API Key guardada en tu dispositivo');
+    }
+
+    function suggestOptimalDuration() {
+      const level = document.getElementById('pLevel').value;
+      const injCount = document.querySelectorAll('#injuryChips .chip.active').length;
+      const best = (level === 'Principiante' || injCount > 0) ? 9 : 6;
+      document.getElementById('pMonths').value = String(best);
+      toast(`Duración óptima sugerida: ${best} meses`);
+    }
+
+    function saveProfile() {
+      const injuries = Array.from(document.querySelectorAll('#injuryChips .chip.active')).map(c => c.dataset.val);
+      state.profile = {
+        age: Number(document.getElementById('pAge').value) || 17,
+        weight: Number(document.getElementById('pWeight').value) || 63,
+        height: Number(document.getElementById('pHeight').value) || 177,
+        standReach: Number(document.getElementById('pStandReach').value) || 224,
+        maxReach: Number(document.getElementById('pMaxReach').value) || 315,
+        sport: document.getElementById('pSport').value,
+        jumpType: document.getElementById('pJumpType').value,
+        level: document.getElementById('pLevel').value,
+        equip: document.getElementById('pEquip').value,
+        months: Math.max(3, Number(document.getElementById('pMonths').value) || 6),
+        injuries
+      };
+      persist();
+      renderAll();
+      toast('Perfil y plan actualizados');
+    }
+
+    function loadDemoProfile() {
+      state.profile = {
+        age: 17, weight: 63, height: 177, standReach: 224, maxReach: 318,
+        sport: 'Voleibol (Esquina)', jumpType: 'Carrera 2 pies',
+        level: 'Intermedio', equip: 'Gimnasio completo', months: 6, injuries: []
+      };
+      fillProfileForm();
+      persist();
+      renderAll();
+      toast('Perfil de ejemplo cargado');
+    }
+
+    function getExercisesForProfile() {
+      const p = state.profile;
+      const hasKnee = (p.injuries || []).includes('Rodilla');
+      const hasAnkle = (p.injuries || []).includes('Tobillo');
+      const isBodyweight = p.equip === 'Peso corporal y cancha';
+      return [
+        { name: isBodyweight ? 'Sentadilla búlgara controlada' : 'Sentadilla trasera profunda', meta: '4×5 · Descanso 150s · Fuerza base', rest: 150 },
+        { name: hasKnee ? 'Puente de glúteo unilateral / hip thrust' : 'Peso muerto rumano', meta: '3×6 · Descanso 120s · Cadena posterior', rest: 120 },
+        { name: hasKnee ? 'Subida explosiva a cajón (bajo impacto)' : 'Saltos al cajón (approach 2 pies)', meta: '4×4 · Descanso 120s · Potencia', rest: 120 },
+        { name: hasAnkle ? 'Elevación de pantorrilla isométrica' : 'Pantorrilla en escalón + peroneos', meta: '3×12 · Descanso 60s · Estabilidad', rest: 60 },
+        { name: 'Pogo hops reactivos suaves', meta: '3×10 · Descanso 75s · Elasticidad', rest: 75 }
+      ];
+    }
+
+    function renderAll() {
+      const p = state.profile;
+      const currentJump = Math.max(0, p.maxReach - p.standReach);
+      const lastJump = state.jumps.length ? state.jumps[state.jumps.length - 1].cm : currentJump;
+      document.getElementById('kpiJump').textContent = `${lastJump.toFixed(0)} cm`;
+      document.getElementById('kpiReach').textContent = `${(p.standReach + lastJump).toFixed(0)} cm`;
+      document.getElementById('kpiWeeks').textContent = `${p.months} m`;
+
+      document.getElementById('todaySubtitle').textContent =
+        `${p.sport} · ${p.jumpType} · ${p.equip} · Plan de ${p.months} meses`;
+
+      const exList = getExercisesForProfile();
+      document.getElementById('todayExercises').innerHTML = exList.map((ex, i) => {
+        const done = !!state.doneToday[i];
+        return `<div class="ex-item ${done ? 'done' : ''}">
+          <div><div class="ex-title">${ex.name}</div><div class="ex-meta">${ex.meta}</div></div>
+          <button class="check-btn" onclick="toggleDone(${i}, ${ex.rest})">${done ? '✓' : '○'}</button>
+        </div>`;
+      }).join('');
+
+      const totalW = p.months * 4;
+      const f1 = Math.max(4, Math.round(totalW * 0.34));
+      const f2 = Math.max(4, Math.round(totalW * 0.33));
+      const f3 = Math.max(3, totalW - f1 - f2);
+      document.getElementById('phaseBar').innerHTML = `
+        <div class="phase-pill"><strong>Fuerza</strong><span>${f1} sem</span></div>
+        <div class="phase-pill"><strong>Potencia</strong><span>${f2} sem</span></div>
+        <div class="phase-pill"><strong>Plio</strong><span>${f3} sem</span></div>
+        <div class="phase-pill"><strong>Descarga</strong><span>c/4ª sem</span></div>
+      `;
+      document.getElementById('planDetails').innerHTML = `
+        <div class="card"><h3>Etapa 1 — Base &amp; Fuerza (${f1} semanas)</h3><p class="sub">Construye fuerza máxima en piernas y tendones para tolerar impactos más altos.</p></div>
+        <div class="card"><h3>Etapa 2 — Fuerza-Potencia (${f2} semanas)</h3><p class="sub">Convierte esa fuerza en velocidad vertical con saltos con carga ligera y enfoque explosivo.</p></div>
+        <div class="card"><h3>Etapa 3 — Pliometría Reactiva (${f3} semanas)</h3><p class="sub">Máxima transferencia al gesto de ${p.jumpType} en ${p.sport} con menos volumen y más calidad.</p></div>
+      `;
+      if (state.aiPlan) {
+        const box = document.getElementById('planAiBox');
+        box.style.display = 'block';
+        box.textContent = state.aiPlan;
+      }
+      renderProgress();
+    }
+
+    function toggleDone(idx, restSec) {
+      state.doneToday[idx] = !state.doneToday[idx];
+      persist();
+      renderAll();
+      if (state.doneToday[idx]) startTimer(restSec);
+    }
+
+    function startTimer(sec) {
+      stopTimer();
+      timerSec = sec;
+      const fab = document.getElementById('timerFab');
+      fab.classList.add('show');
+      const tick = () => {
+        const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+        const s = String(timerSec % 60).padStart(2, '0');
+        document.getElementById('timerTxt').textContent = `${m}:${s}`;
+        if (timerSec <= 0) {
+          stopTimer();
+          if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+          toast('¡Descanso terminado! Siguiente serie');
+        }
+        timerSec--;
+      };
+      tick();
+      timerIv = setInterval(tick, 1000);
+    }
+    function stopTimer() {
+      clearInterval(timerIv);
+      document.getElementById('timerFab').classList.remove('show');
+    }
+
+    // Video helpers
+    function loadVideoFile(ev, vidId) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const vid = document.getElementById(vidId);
+      vid.src = URL.createObjectURL(f);
+      vid.load();
+    }
+    function stepVideo(vidId, delta) {
+      const vid = document.getElementById(vidId);
+      vid.pause();
+      vid.currentTime = Math.max(0, Math.min(vid.duration || 9999, vid.currentTime + delta));
+    }
+    function setSpeed(vidId, val) {
+      document.getElementById(vidId).playbackRate = Number(val) || 1;
+    }
+    function markTime(key) {
+      const vidId = (key === 'takeoff' || key === 'landing') ? 'jumpVid' : 'powerVid';
+      const t = document.getElementById(vidId).currentTime || 0;
+      marks[key] = t;
+      const map = { takeoff: 'tTakeoff', landing: 'tLanding', pStart: 'tPStart', pEnd: 'tPEnd' };
+      document.getElementById(map[key]).textContent = t.toFixed(3) + 's';
+    }
+
+    function calcAndSaveJump() {
+      if (marks.takeoff == null || marks.landing == null || marks.landing <= marks.takeoff) {
+        toast('Marca despegue y luego aterrizaje válido'); return;
+      }
+      const flight = marks.landing - marks.takeoff;
+      const g = 9.81;
+      const heightCm = (g * flight * flight / 8) * 100;
+      const v0 = (g * flight) / 2;
+      const reachEst = state.profile.standReach + heightCm;
+      state.jumps.push({ date: new Date().toLocaleDateString('es-MX'), cm: Number(heightCm.toFixed(1)), source: 'Video' });
+      persist();
+      renderAll();
+      const box = document.getElementById('jumpResult');
+      box.style.display = 'block';
+      box.textContent = `Tiempo de vuelo: ${flight.toFixed(3)} s\nSalto vertical: ${heightCm.toFixed(1)} cm\nVelocidad despegue: ${v0.toFixed(2)} m/s\nAlcance máx. estimado: ${reachEst.toFixed(1)} cm\nGuardado en Progreso.`;
+      toast('Salto guardado en Progreso');
+    }
+
+    function calcAndSavePower() {
+      if (marks.pStart == null || marks.pEnd == null || marks.pEnd <= marks.pStart) {
+        toast('Marca inicio y fin de subida válidos'); return;
+      }
+      const dt = marks.pEnd - marks.pStart;
+      const mass = Number(document.getElementById('pwrLoad').value) || state.profile.weight;
+      const dist = Number(document.getElementById('pwrDist').value) || 0.55;
+      const vel = dist / dt;
+      const accel = (2 * dist) / (dt * dt);
+      const force = mass * (9.81 + accel);
+      const watts = force * vel;
+      const zone = vel >= 1.0 ? 'Velocidad-Fuerza (Potencia rápida)' : vel >= 0.75 ? 'Potencia óptima' : 'Fuerza máxima';
+      state.powers.push({ date: new Date().toLocaleDateString('es-MX'), watts: Math.round(watts), vel: Number(vel.toFixed(2)), zone });
+      persist();
+      const box = document.getElementById('powerResult');
+      box.style.display = 'block';
+      box.textContent = `Duración subida: ${dt.toFixed(3)} s\nVelocidad media: ${vel.toFixed(2)} m/s\nPotencia estimada: ${Math.round(watts)} W\nZona: ${zone}\nGuardado en historial.`;
+      toast('Medición de potencia guardada');
+    }
+
+    function addManualJump() {
+      const val = Number(document.getElementById('manualJumpCm').value);
+      if (!val || val <= 0) return;
+      state.jumps.push({ date: new Date().toLocaleDateString('es-MX'), cm: val, source: 'Manual' });
+      document.getElementById('manualJumpCm').value = '';
+      persist();
+      renderAll();
+      toast('Salto agregado');
+    }
+
+    function renderProgress() {
+      const svg = document.getElementById('progressChart');
+      const data = state.jumps.length ? state.jumps : [{ date: 'Inicio', cm: Math.max(20, state.profile.maxReach - state.profile.standReach) }];
+      const w = 340, h = 130, pad = 20;
+      const vals = data.map(d => d.cm);
+      const minV = Math.min(...vals) - 4, maxV = Math.max(...vals) + 4;
+      const span = Math.max(1, maxV - minV);
+      const pts = data.map((d, i) => {
+        const x = data.length === 1 ? w / 2 : pad + (i / (data.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((d.cm - minV) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      const circles = data.map((d, i) => {
+        const x = data.length === 1 ? w / 2 : pad + (i / (data.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((d.cm - minV) / span) * (h - pad * 2);
+        return `<circle cx="${x}" cy="${y}" r="4" fill="#a3e635"/><text x="${x}" y="${y - 8}" fill="#e2e8f0" font-size="9" text-anchor="middle">${d.cm}</text>`;
+      }).join('');
+      svg.innerHTML = `<polyline fill="none" stroke="#22d3ee" stroke-width="2.5" points="${pts}"/>${circles}`;
+
+      const list = document.getElementById('historyList');
+      const jHtml = state.jumps.slice().reverse().map(j =>
+        `<div class="ex-item"><div><div class="ex-title">Salto: ${j.cm} cm</div><div class="ex-meta">${j.date} · ${j.source}</div></div></div>`
+      ).join('');
+      const pHtml = state.powers.slice().reverse().map(p =>
+        `<div class="ex-item"><div><div class="ex-title">Potencia: ${p.watts} W (${p.vel} m/s)</div><div class="ex-meta">${p.date} · ${p.zone}</div></div></div>`
+      ).join('');
+      list.innerHTML = (jHtml + pHtml) || '<p class="sub">Aún no hay mediciones guardadas.</p>';
+    }
+
+    async function callGemini(prompt) {
+      if (!navigator.onLine) throw new Error('Sin conexión a internet');
+      if (!state.apiKey) throw new Error('Agrega tu API Key de Gemini en Perfil');
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!res.ok) throw new Error('Error API Gemini: ' + res.status);
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'Sin respuesta';
+    }
+
+    async function askAiSessionAdvice() {
+      const box = document.getElementById('todayAiBox');
+      box.style.display = 'block';
+      box.textContent = 'Consultando a Gemini...';
+      try {
+        const p = state.profile;
+        const text = await callGemini(
+          `Eres entrenador de salto vertical. Da 3 consejos breves y accionables en español para un atleta de ${p.sport} (${p.age} años, ${p.weight} kg, ${p.height} cm, salto ${p.maxReach - p.standReach} cm, equipo: ${p.equip}, lesiones: ${p.injuries.join(', ') || 'ninguna'}).`
+        );
+        box.textContent = text;
+      } catch (e) {
+        box.textContent = `Modo local (${e.message}): Prioriza máxima intención explosiva en cada salto, descansa completo entre series y detén el set si pierdes altura.`;
+      }
+    }
+
+    async function generateAiPlan() {
+      const box = document.getElementById('planAiBox');
+      box.style.display = 'block';
+      box.textContent = 'Generando plan personalizado con Gemini...';
+      try {
+        const p = state.profile;
+        const text = await callGemini(
+          `Crea un plan resumido de ${p.months} meses por etapas (Fuerza, Potencia, Pliometría y descargas cada 4ta semana) en español para ${p.sport}, salto ${p.jumpType}, nivel ${p.level}, equipo ${p.equip}, edad ${p.age}, peso ${p.weight} kg, altura ${p.height} cm, alcance parado ${p.standReach} cm, alcance máx ${p.maxReach} cm, lesiones: ${p.injuries.join(', ') || 'ninguna'}.`
+        );
+        state.aiPlan = text;
+        persist();
+        box.textContent = text;
+      } catch (e) {
+        box.textContent = `Fallback local (${e.message}): Mantén el esquema actual de Fuerza → Potencia → Pliometría con semana de descarga cada 4ta semana.`;
+      }
+    }
+
+    async function analyzePowerWithAi() {
+      const box = document.getElementById('powerResult');
+      if (!state.powers.length) { toast('Primero calcula una subida'); return; }
+      const last = state.powers[state.powers.length - 1];
+      box.style.display = 'block';
+      box.textContent = 'Analizando potencia con IA...';
+      try {
+        const text = await callGemini(
+          `En español y en 3 líneas, analiza una repetición concéntrica de ${last.vel} m/s y ${last.watts} W (${last.zone}) para un atleta de ${state.profile.sport} de ${state.profile.weight} kg. Indica si conviene subir peso, bajar peso o mantener.`
+        );
+        box.textContent = text;
+      } catch (e) {
+        box.textContent = `Análisis local (${e.message}): ${last.vel} m/s cae en ${last.zone}. Para salto vertical, prioriza velocidades entre 0.75 y 1.1 m/s con máxima intención.`;
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'saltopro-respaldo.json';
+      a.click();
+    }
+    function importJson(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = Object.assign(state, JSON.parse(r.result));
+          persist(); fillProfileForm(); renderAll();
+          toast('Respaldo restaurado');
+        } catch (e) { toast('JSON inválido'); }
+      };
+      r.readAsText(f);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    loadState();
+    fillProfileForm();
+    updateOnlineStatus();
+    renderAll();
+  </script>
+</body>
+</html>
